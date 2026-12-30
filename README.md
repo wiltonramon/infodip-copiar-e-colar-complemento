@@ -2,7 +2,7 @@
 
 Script de usuário para o **INFODIP** (TSE) que preenche o campo **Complemento** com o número da comunicação, corrige repetições e copia o texto final para a área de transferência com um único clique.
 
-- **Versão:** 4.6.3
+- **Versão:** 4.6.4
 - **Autor:** Ramon Machado
 - **Licença:** GPL-3.0-or-later
 - **Requer:** Tampermonkey (ou gerenciador compatível com `GM.setClipboard`)
@@ -11,7 +11,7 @@ Script de usuário para o **INFODIP** (TSE) que preenche o campo **Complemento**
 
 ## O que o script faz
 
-A v4.6.3 restaura a detecção da v4.6.0. O script localiza o campo **Complemento** e procura o número da comunicação (formato `número/ano-UF`, por exemplo `269/2026-CE`). A busca prioriza o formulário do campo e recorre à página quando o formulário não contém um número válido. Quando identifica um único número distinto no escopo da busca, coloca o botão **Copiar e Colar** ao lado dele. Ao clicar:
+A v4.6.4 corrige a limpeza de INFODIP anterior e preserva o número da comunicação quando o texto é compactado. O script localiza o campo **Complemento** e procura o número da comunicação (formato `número/ano-UF`, por exemplo `269/2026-CE`). A busca prioriza o formulário do campo e recorre à página quando o formulário não contém um número válido. Quando identifica um único número distinto no escopo da busca, coloca o botão **Copiar e Colar** ao lado dele. Ao clicar:
 
 1. Lê o texto atual do campo **Complemento**.
 2. Normaliza e limpa o texto.
@@ -36,9 +36,10 @@ A v4.6.3 restaura a detecção da v4.6.0. O script localiza o campo **Complement
 ### Remoção de INFODIP anterior
 Remove o que já veio no complemento antes de inserir o INFODIP atual:
 - `INFODIP número/ano-UF`, inclusive de **outra comunicação**.
+- Variações com rótulo ou traço, como `INFODIP Nº 12/2024-CE`, `INFODIP N. 12/2024-CE` e `INFODIP-12/2024-CE`.
 - `INFODIP número` **sem ano** (por exemplo, `INFODIP 4`).
 - A palavra `INFODIP` **solta**, sem número depois.
-- Separadores que sobraram (vírgulas, ponto e vírgula, barras e traços nas pontas).
+- Separadores que sobraram (vírgulas, ponto e vírgula, barras e traços nas pontas, além de traços duplicados no meio do texto).
 
 A palavra só é removida quando aparece isolada. Textos como `MINFODIPX` não são alterados.
 
@@ -49,7 +50,7 @@ A palavra só é removida quando aparece isolada. Textos como `MINFODIPX` não s
 
 ### Limite de caracteres
 - Respeita o limite de **70 caracteres**, ou o `maxlength` do campo, se for menor.
-- Se o texto passar do limite, remove **pontos e traços** do texto anterior para tentar caber, e **avisa** que isso aconteceu.
+- Se o texto passar do limite, remove **pontos e traços** do texto anterior para tentar caber, e **avisa** que isso aconteceu. O número da comunicação atual é preservado.
 - Se mesmo assim passar, **não altera o campo** e informa quantos caracteres precisam ser removidos.
 
 ### Cópia para a área de transferência
@@ -76,6 +77,7 @@ Considere a comunicação `269/2026-CE`.
 | `TERMO 7055/CRC/FORTALEZA/CE/FORTALEZA/CE/ INFODIP 4` | `TERMO 7055/CRC/FORTALEZA/CE INFODIP 269/2026-CE` |
 | `TERMO 7055/CRC/FORTALEZA/CE/FORTALEZA/CE INFODIP` | `TERMO 7055/CRC/FORTALEZA/CE INFODIP 269/2026-CE` |
 | `TERMO 1/CRC INFODIP 12/2024-CE` | `TERMO 1/CRC INFODIP 269/2026-CE` |
+| `TERMO 1/CRC INFODIP Nº 12/2024-CE` | `TERMO 1/CRC INFODIP 269/2026-CE` |
 | `TERMO 1/CRC INFODIP 269/2026-CE` | `TERMO 1/CRC INFODIP 269/2026-CE` *(já constava; apenas normalizado e copiado)* |
 
 Exemplo de compactação, com campo limitado a 33 caracteres:
@@ -95,7 +97,7 @@ Exemplo de compactação, com campo limitado a 33 caracteres:
 | Repetição removida | ✔️ Repetição removida. Complemento atualizado e copiado! |
 | INFODIP anterior removido | ✔️ INFODIP anterior removido. Complemento atualizado e copiado! |
 | Pontuação removida para caber | ⚠️ Complemento copiado, mas pontos e traços foram removidos do texto anterior para caber em N caracteres. Confira o resultado. |
-| Acima do limite | ⚠️ Excede o limite de N caracteres, mesmo sem pontos e traços. Remova X caracteres. |
+| Acima do limite | ⚠️ Excede o limite de N caracteres, mesmo sem pontos e traços. Remova X caracteres (ou 1 caractere). |
 | Falha na cópia | ⚠️ Complemento preenchido, mas não foi possível copiar para a área de transferência. |
 | Campo editado durante a cópia | ⚠️ Sua edição foi preservada; a área de transferência pode conter o texto anterior. |
 | Campo indisponível | ⚠️ O campo complemento não está disponível para edição. |
@@ -152,6 +154,7 @@ O código é organizado em funções pequenas, com nomes em português.
 | `manterPrimeira` | Mantém só a primeira ocorrência do número atual. |
 | `removerInfodip` | Remove INFODIP anterior (com ou sem número) e a palavra solta. |
 | `preparar` | Executa a lista `ETAPAS` e guarda o resultado de cada etapa. |
+| `compactar` | Remove pontos e traços do texto, preservando o número da comunicação atual. |
 | `montar` | Acrescenta o INFODIP atual e aplica o limite de caracteres. |
 | `classificar` | Define o tipo de resultado para escolher o aviso. |
 | `construirComplemento` | Junta tudo e devolve o texto final, o tipo e se houve compactação. |

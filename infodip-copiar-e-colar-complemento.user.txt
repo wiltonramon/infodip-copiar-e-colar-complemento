@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Botão Copiar e Colar complemento no INFODIP
 // @namespace    https://greasyfork.org/pt-BR/scripts/542953
-// @version      4.6.3
+// @version      4.6.4
 // @description  Preenche e copia o complemento em maiúsculas, reconhecendo a comunicação no modal (número/ano-UF), com limpeza de repetições, remoção de INFODIP anterior e cópia confirmada via GM.setClipboard.
 // @author       Ramon Machado
 // @match        https://infodip.tse.jus.br/infodip/*
@@ -35,7 +35,7 @@
         duplicado: 'ℹ️ A comunicação já consta no complemento. Texto normalizado e copiado.',
         reparado: '✔️ Repetição removida. Complemento atualizado e copiado!',
         substituido: '✔️ INFODIP anterior removido. Complemento atualizado e copiado!',
-        longoDemais: (quantidade, limite) => `⚠️ Excede o limite de ${limite} caracteres, mesmo sem pontos e traços. Remova ${quantidade} caracteres.`,
+        longoDemais: (quantidade, limite) => `⚠️ Excede o limite de ${limite} caracteres, mesmo sem pontos e traços. Remova ${quantidade} ${quantidade === 1 ? 'caractere' : 'caracteres'}.`,
         pontuacaoRemovida: (limite) => `⚠️ Complemento copiado, mas pontos e traços foram removidos do texto anterior para caber em ${limite} caracteres. Confira o resultado.`,
         erroCopia: '⚠️ Complemento preenchido, mas não foi possível copiar para a área de transferência.',
         editado: '⚠️ Sua edição foi preservada; a área de transferência pode conter o texto anterior.',
@@ -56,6 +56,9 @@
         const achado = normalizar(texto).match(new RegExp(`^(\\d+(?:\\.\\d+)*)\\s*/\\s*(\\d{4})(?:\\s*-?\\s*(${UF}))?$`));
         return achado ? `${achado[1].replace(/\./g, '')}/${achado[2]}${achado[3] ? '-' + achado[3] : ''}` : null;
     };
+
+    // Rótulo opcional entre INFODIP e o número: "Nº", "N°", "N.", "N.º", "NR.", "NUM.", "NUMERO".
+    const ROTULO_NUMERO = 'N(?:UMERO|UM|RO|R)?\\s*\\.?\\s*[º°]?\\s*\\.?\\s*:?\\s*';
 
     // Todos os "número/ano[-UF]" do texto, com posição.
     const listarComunicacoes = (texto) => {
@@ -88,9 +91,10 @@
         let resultado = texto.replace(
             new RegExp(`(^|[^A-Z0-9_./-])(${exato})(?:\\s*/\\s*${exato})+(?![A-Z0-9_/-]|\\.\\d)`, 'g'), '$1$2');
         const iguais = listarComunicacoes(resultado).filter(ocorrencia => ocorrencia.chave === chave);
+        const expressaoRotulo = new RegExp(`\\bINFODIP\\s*[:\\-]?\\s*(?:${ROTULO_NUMERO})?$`);
         for (let i = iguais.length - 1; i >= 1; i--) {
             const ocorrencia = iguais[i];
-            const rotulo = resultado.slice(0, ocorrencia.inicio).match(/\bINFODIP\s*$/);
+            const rotulo = resultado.slice(0, ocorrencia.inicio).match(expressaoRotulo);
             const inicio = rotulo ? ocorrencia.inicio - rotulo[0].length : ocorrencia.inicio;
             let esquerda = resultado.slice(0, inicio);
             let direita = resultado.slice(ocorrencia.fim);
@@ -103,10 +107,14 @@
 
     // Remove qualquer "INFODIP número[/ano[-UF]]" (o ano é opcional: "INFODIP 4" também sai)
     // e também a palavra INFODIP solta, sem número ("... FORTALEZA/CE INFODIP").
+    // Aceita rótulo ("INFODIP Nº 12/2024-CE") e traço ("INFODIP-12/2024-CE") antes do número.
+    // Com traço e sem rótulo, o ano é obrigatório, para não apagar um número alheio ao INFODIP.
     // UF sem hífen só é removida no fim do texto.
     const removerInfodip = (texto) => {
         const expressao = new RegExp(
-            `(^|[^A-Z0-9_])INFODIP(?![A-Z_])\\s*:?\\s*\\d+(?:\\.\\d+)*` +
+            `(^|[^A-Z0-9_])INFODIP(?![A-Z_])` +
+            `(?:\\s*:?\\s*|\\s*[:\\-]?\\s*${ROTULO_NUMERO}|\\s*-\\s*(?=\\d+(?:\\.\\d+)*\\s*/\\s*\\d{4}(?!\\d)))` +
+            `\\d+(?:\\.\\d+)*` +
             `(?:\\s*/\\s*\\d{4}(?:\\s*-\\s*(?:${UF})(?![A-Z0-9_])|\\s+(?:${UF})(?=\\s*$))?)?` +
             `(?![A-Z0-9_/-]|\\.\\d)`, 'g');
         const semInfodip = texto
@@ -115,6 +123,7 @@
         if (semInfodip === texto) return texto;
         return semInfodip
             .replace(/\s*([,;])(?:\s*[,;])+/g, '$1')
+            .replace(/\s*-(?:\s+-)+\s*/g, ' - ')
             .replace(/\s+/g, ' ')
             .replace(/^[\s,;:\-/]+|[\s,;:\-/]+$/g, '');
     };
@@ -139,6 +148,20 @@
         return resultadosEtapas;
     }
 
+    // Remove pontos e traços do texto, sem tocar no número da comunicação atual.
+    function compactar(texto, numero) {
+        const chave = chaveComunicacao(numero);
+        const semPontuacao = (trecho) => trecho.replace(/[.\-]/g, '');
+        let resultado = '';
+        let posicao = 0;
+        for (const ocorrencia of listarComunicacoes(texto)) {
+            if (ocorrencia.chave !== chave) continue;
+            resultado += semPontuacao(texto.slice(posicao, ocorrencia.inicio)) + texto.slice(ocorrencia.inicio, ocorrencia.fim);
+            posicao = ocorrencia.fim;
+        }
+        return (resultado + semPontuacao(texto.slice(posicao))).replace(/\s+/g, ' ').trim();
+    }
+
     // Acrescenta o INFODIP atual (se ainda não consta) e aplica o limite de caracteres.
     // Se precisar, remove pontos e traços do texto anterior. Devolve { texto, compactado } ou { excedente }.
     function montar(base, numero, limite) {
@@ -148,7 +171,7 @@
         let texto = comporTexto(base);
         let compactado = false;
         if (texto.length > limite) {
-            const compacto = base.replace(/[.\-]/g, '');
+            const compacto = compactar(base, numero);
             compactado = compacto !== base;
             texto = comporTexto(compacto);
         }
