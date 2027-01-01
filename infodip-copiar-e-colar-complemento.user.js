@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Botão Copiar e Colar complemento no INFODIP
 // @namespace    https://greasyfork.org/pt-BR/scripts/542953
-// @version      4.6.4
+// @version      4.6.5
 // @description  Preenche e copia o complemento em maiúsculas, reconhecendo a comunicação no modal (número/ano-UF), com limpeza de repetições, remoção de INFODIP anterior e cópia confirmada via GM.setClipboard.
 // @author       Ramon Machado
 // @match        https://infodip.tse.jus.br/infodip/*
@@ -9,7 +9,7 @@
 // @run-at       document-idle
 // @grant        GM.setClipboard
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3QgeD0iMTIiIHk9IjgiIHdpZHRoPSI0MCIgaGVpZ2h0PSI1MiIgcng9IjYiIGZpbGw9IiNjOGEyNmIiLz48cmVjdCB4PSIxOCIgeT0iMTYiIHdpZHRoPSIyOCIgaGVpZ2h0PSIzOCIgcng9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSIyMiIgeT0iNCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjEyIiByeD0iNCIgZmlsbD0iIzVmNmI3NiIvPjxwYXRoIGQ9Ik0yMyAyOGgxOE0yMyAzNWgxOE0yMyA0MmgxMiIgc3Ryb2tlPSIjOGE5NmEzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPjwvc3ZnPgo=
-// @license      GPL-3.0-or-later
+// @license      MIT
 // ==/UserScript==
 
 (function () {

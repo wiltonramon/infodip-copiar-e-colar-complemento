@@ -2,9 +2,9 @@
 
 Script de usuário para o **INFODIP** (TSE) que preenche o campo **Complemento** com o número da comunicação, corrige repetições e copia o texto final para a área de transferência com um único clique.
 
-- **Versão:** 4.6.4
+- **Versão:** 4.6.5
 - **Autor:** Ramon Machado
-- **Licença:** GPL-3.0-or-later
+- **Licença:** [MIT](LICENSE)
 - **Requer:** Tampermonkey (ou gerenciador compatível com `GM.setClipboard`)
 
 ---
